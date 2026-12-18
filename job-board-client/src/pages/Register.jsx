@@ -4,13 +4,18 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/ui/Button';
 import { GoogleSignInButton } from '../components/ui/GoogleSignInButton';
-import { User, Mail, Lock, Building, GraduationCap, ArrowRight } from 'lucide-react';
+import { InterestSkillsSelector } from '../components/ui/InterestSkillsSelector';
+import { User, Mail, Lock, Building, GraduationCap, ArrowRight, Phone, Calendar } from 'lucide-react';
 
 export const Register = () => {
   const [name, setName] = useState('');
+  const [dob, setDob] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('seeker'); // 'seeker' | 'employer'
+  const [interestedIn, setInterestedIn] = useState('');
+  const [skills, setSkills] = useState([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [registeredEmployerNotice, setRegisteredEmployerNotice] = useState(false);
@@ -21,6 +26,10 @@ export const Register = () => {
 
   const handleGoogleSuccess = (data) => {
     setAuthSession({ token: data.token, user: data.user });
+    if (data.user?.role === 'seeker' && (!data.user.interestedIn || !data.user.dob || !data.user.phone)) {
+      navigate('/login', { replace: true });
+      return;
+    }
     success('Account created successfully!');
     navigate(data.user?.role === 'employer' ? '/employer/dashboard' : '/jobs', { replace: true });
   };
@@ -32,10 +41,31 @@ export const Register = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+
+    if (role === 'seeker' && (!dob || !phone.trim() || !interestedIn)) {
+      setErrorMsg('Please fill in your date of birth, phone number, and area of interest.');
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const data = await register({ name: name.trim(), email: email.trim(), password, role });
+      const payload = {
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        role,
+        ...(role === 'seeker'
+          ? {
+              dob,
+              phone: phone.trim(),
+              interestedIn,
+              skills,
+            }
+          : {}),
+      };
+
+      const data = await register(payload);
       success('Account created successfully!');
 
       if (role === 'employer' && data.user?.emailVerified === false) {
@@ -125,12 +155,14 @@ export const Register = () => {
       <div
         style={{
           width: '100%',
-          maxWidth: '460px',
+          maxWidth: role === 'seeker' ? '520px' : '460px',
           backgroundColor: 'var(--bg-surface)',
+          backdropFilter: 'blur(22px)',
+          WebkitBackdropFilter: 'blur(22px)',
           border: '1px solid var(--border-strong)',
           borderRadius: 'var(--radius-xl)',
           padding: 'var(--space-8)',
-          boxShadow: 'var(--shadow-md)',
+          boxShadow: 'var(--shadow-lg), var(--glass-highlight)',
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: 'var(--space-6)' }}>
@@ -214,7 +246,7 @@ export const Register = () => {
                 id="reg-name"
                 type="text"
                 required
-                placeholder="Jane Doe"
+                placeholder="Bharath A S"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 style={{ paddingLeft: '36px' }}
@@ -227,6 +259,49 @@ export const Register = () => {
             </div>
           </div>
 
+          {role === 'seeker' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label htmlFor="reg-dob">Date of Birth</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    id="reg-dob"
+                    type="date"
+                    required
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                    style={{ paddingLeft: '36px' }}
+                  />
+                  <Calendar
+                    size={16}
+                    color="var(--text-muted)"
+                    style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group" style={{ margin: 0 }}>
+                <label htmlFor="reg-phone">Phone Number</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    id="reg-phone"
+                    type="tel"
+                    required
+                    placeholder="+91 9876543210"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    style={{ paddingLeft: '36px' }}
+                  />
+                  <Phone
+                    size={16}
+                    color="var(--text-muted)"
+                    style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="form-group" style={{ margin: 0 }}>
             <label htmlFor="reg-email">Work or Personal Email</label>
             <div style={{ position: 'relative' }}>
@@ -234,7 +309,7 @@ export const Register = () => {
                 id="reg-email"
                 type="email"
                 required
-                placeholder="jane@example.com"
+                placeholder="name@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 style={{ paddingLeft: '36px' }}
@@ -267,6 +342,16 @@ export const Register = () => {
               />
             </div>
           </div>
+
+          {role === 'seeker' && (
+            <InterestSkillsSelector
+              interestedIn={interestedIn}
+              onInterestedInChange={setInterestedIn}
+              skills={skills}
+              onSkillsChange={setSkills}
+              required
+            />
+          )}
 
           <Button type="submit" variant="primary" size="lg" loading={loading} style={{ width: '100%', marginTop: '8px' }}>
             <span>Create {role === 'employer' ? 'Employer' : 'Candidate'} Account</span>

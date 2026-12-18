@@ -126,6 +126,8 @@ export const Navbar = () => {
         right: 0,
         height: 'var(--navbar-h)',
         backgroundColor: 'var(--bg-raised)',
+        backdropFilter: 'blur(18px)',
+        WebkitBackdropFilter: 'blur(18px)',
         borderBottom: '1px solid var(--border)',
         zIndex: 900,
         display: 'flex',

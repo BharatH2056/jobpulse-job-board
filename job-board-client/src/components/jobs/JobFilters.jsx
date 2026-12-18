@@ -18,9 +18,12 @@ export const JobFilters = ({ filters, onChange, onReset }) => {
         flexDirection: 'column',
         gap: '12px',
         padding: 'var(--space-3)',
-        backgroundColor: 'var(--bg-elevated)',
+        backgroundColor: 'var(--bg-surface)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
         border: '1px solid var(--border)',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 'var(--radius-lg)',
+        boxShadow: 'var(--glass-highlight)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

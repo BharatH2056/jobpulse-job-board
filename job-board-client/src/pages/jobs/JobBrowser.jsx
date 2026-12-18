@@ -1,25 +1,26 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { useJobs } from '../../hooks/useJobs';
-import { useJobSearch } from '../../hooks/useJobSearch';
 import { JobCard } from '../../components/jobs/JobCard';
 import { JobDetail } from '../../components/jobs/JobDetail';
 import { JobFilters } from '../../components/jobs/JobFilters';
 import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import {
-  Sparkles,
-  SlidersHorizontal,
   Briefcase,
-  X,
+  Compass,
+  Layers,
 } from 'lucide-react';
 
 const PAGE_SIZE = 10;
 
 export const JobBrowser = () => {
-  // Search Mode: 'filter' | 'semantic'
-  const [searchMode, setSearchMode] = useState('filter');
+  const { user, isSeeker } = useAuth();
+  const hasInterestProfile = Boolean(isSeeker && (user?.interestedIn || user?.skills?.length > 0));
+
+  // View Mode: 'recommended' (interest & skill based) | 'all' (every open job)
+  const [viewMode, setViewMode] = useState(hasInterestProfile ? 'recommended' : 'all');
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -32,23 +33,18 @@ export const JobBrowser = () => {
     experienceLevel: '',
   });
 
-  // Reset page when filters change
+  // Sync default mode when user loads
+  useEffect(() => {
+    if (hasInterestProfile) {
+      setViewMode((prev) => prev || 'recommended');
+    }
+  }, [hasInterestProfile]);
+
+  // Reset page when filters or mode change
   useEffect(() => {
     setCurrentPage(1);
-  }, [filters]);
-
-  // Reset page when searchMode changes away from 'filter'
-  useEffect(() => {
-    if (searchMode !== 'filter') {
-      setCurrentPage(1);
-    }
-  }, [searchMode]);
-
-  // Query inputs
-  const [semanticQuery, setSemanticQuery] = useState('');
-
-  // Search results from semantic search
-  const [searchResults, setSearchResults] = useState(null);
+    setSelectedJobId(null);
+  }, [filters, viewMode]);
 
   // Selected job for right detail panel
   const [selectedJobId, setSelectedJobId] = useState(null);
@@ -56,46 +52,20 @@ export const JobBrowser = () => {
   // Mobile view state (below 900px, show detail only when a job is picked)
   const [mobileDetailActive, setMobileDetailActive] = useState(false);
 
-  // React Query hooks
-  const { data: standardData, isLoading: isStandardLoading, refetch: refetchStandard } = useJobs(
-    searchMode === 'filter' ? { ...filters, page: currentPage, limit: PAGE_SIZE } : {},
-    { enabled: searchMode === 'filter' }
-  );
-  const { mutate: runSemanticSearch, isPending: isSemanticLoading } = useJobSearch();
-
-  const handleSemanticSubmit = (e) => {
-    e.preventDefault();
-    if (!semanticQuery.trim()) return;
-    runSemanticSearch(
-      semanticQuery.trim(),
-      {
-        onSuccess: (data) => {
-          setSearchResults(data.jobs || []);
-          if (data.jobs?.length > 0) {
-            setSelectedJobId(data.jobs[0]._id);
-          } else {
-            setSelectedJobId(null);
-          }
-        },
-      }
-    );
+  const queryParams = {
+    ...filters,
+    page: currentPage,
+    limit: PAGE_SIZE,
+    ...(viewMode === 'recommended' && hasInterestProfile
+      ? {
+          interest: user?.interestedIn || '',
+          skills: Array.isArray(user?.skills) && user.skills.length > 0 ? user.skills.join(',') : '',
+        }
+      : {}),
   };
 
-  const clearSearch = () => {
-    setSearchResults(null);
-    setSemanticQuery('');
-    if (searchMode !== 'filter') {
-      setSearchMode('filter');
-    }
-  };
-
-  // Determine which list of jobs to display
-  const jobsList =
-    searchMode === 'filter'
-      ? standardData?.jobs || []
-      : searchResults || [];
-  const isLoading = searchMode === 'filter' ? isStandardLoading : isSemanticLoading;
-  const hasSearched = searchMode === 'filter' || searchResults !== null;
+  const { data: standardData, isLoading } = useJobs(queryParams);
+  const jobsList = standardData?.jobs || [];
 
   // Sync selected job if list changes and none selected
   useEffect(() => {
@@ -117,13 +87,15 @@ export const JobBrowser = () => {
         display: 'flex',
         flexDirection: 'column',
         height: 'calc(100vh - var(--navbar-h))',
-        backgroundColor: 'var(--bg-base)',
+        backgroundColor: 'transparent',
       }}
     >
-      {/* Top Search Controls Bar */}
+      {/* Top Controls Bar */}
       <div
         style={{
           backgroundColor: 'var(--bg-raised)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           borderBottom: '1px solid var(--border)',
           padding: 'var(--space-3) var(--space-6)',
           zIndex: 10,
@@ -142,34 +114,35 @@ export const JobBrowser = () => {
                 gap: '4px',
               }}
             >
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchMode('filter');
-                  setSearchResults(null);
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 12px',
-                  fontSize: 'var(--text-xs)',
-                  fontWeight: 'var(--weight-medium)',
-                  backgroundColor: searchMode === 'filter' ? 'var(--bg-elevated)' : 'transparent',
-                  color: searchMode === 'filter' ? 'var(--text-primary)' : 'var(--text-muted)',
-                  border: 'none',
-                  borderRadius: 'var(--radius-sm)',
-                  cursor: 'pointer',
-                  transition: 'all var(--transition-fast)',
-                }}
-              >
-                <SlidersHorizontal size={13} />
-                <span>Standard Browse</span>
-              </button>
+              {hasInterestProfile && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('recommended')}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 12px',
+                    fontSize: 'var(--text-xs)',
+                    fontWeight: 'var(--weight-medium)',
+                    backgroundColor: viewMode === 'recommended' ? 'var(--accent-muted)' : 'transparent',
+                    color: viewMode === 'recommended' ? 'var(--accent-hover)' : 'var(--text-muted)',
+                    border: 'none',
+                    borderRadius: 'var(--radius-sm)',
+                    cursor: 'pointer',
+                    transition: 'all var(--transition-fast)',
+                  }}
+                >
+                  <Compass size={13} />
+                  <span>
+                    Recommended{user?.interestedIn ? ` (${user.interestedIn})` : ''}
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"
-                onClick={() => setSearchMode('semantic')}
+                onClick={() => setViewMode('all')}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -177,71 +150,32 @@ export const JobBrowser = () => {
                   padding: '6px 12px',
                   fontSize: 'var(--text-xs)',
                   fontWeight: 'var(--weight-medium)',
-                  backgroundColor: searchMode === 'semantic' ? 'var(--accent-muted)' : 'transparent',
-                  color: searchMode === 'semantic' ? 'var(--accent-hover)' : 'var(--text-muted)',
+                  backgroundColor: viewMode === 'all' ? 'var(--bg-elevated)' : 'transparent',
+                  color: viewMode === 'all' ? 'var(--text-primary)' : 'var(--text-muted)',
                   border: 'none',
                   borderRadius: 'var(--radius-sm)',
                   cursor: 'pointer',
                   transition: 'all var(--transition-fast)',
                 }}
               >
-                <Sparkles size={13} />
-                <span>AI Semantic Search</span>
+                <Layers size={13} />
+                <span>Show All Jobs</span>
               </button>
             </div>
 
-            {searchResults !== null && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--accent-hover)',
-                  fontSize: 'var(--text-xs)',
-                  cursor: 'pointer',
-                }}
-              >
-                <X size={13} />
-                <span>Clear AI Results ({jobsList.length} found)</span>
-              </button>
+            {viewMode === 'recommended' && hasInterestProfile && (
+              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                Filtered by your interest &amp; selected skills
+              </span>
             )}
           </div>
 
-          {/* Dynamic Search Input according to mode */}
-          {searchMode === 'semantic' && (
-            <form onSubmit={handleSemanticSubmit} style={{ display: 'flex', gap: '8px' }}>
-              <div style={{ position: 'relative', flex: 1 }}>
-                <input
-                  type="text"
-                  placeholder="Describe your ideal role (e.g. 'React developer building AI pipelines with modern frontend tooling')..."
-                  value={semanticQuery}
-                  onChange={(e) => setSemanticQuery(e.target.value)}
-                  style={{ paddingLeft: '36px', height: '40px' }}
-                />
-                <Sparkles
-                  size={16}
-                  color="var(--accent-hover)"
-                  style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
-                />
-              </div>
-              <Button type="submit" variant="primary" loading={isSemanticLoading}>
-                <span>Search</span>
-              </Button>
-            </form>
-          )}
-
           {/* Standard Filters Bar */}
-          {searchMode === 'filter' && (
-            <JobFilters
-              filters={filters}
-              onChange={setFilters}
-              onReset={() => setFilters({ role: '', location: '', jobType: '', experienceLevel: '' })}
-            />
-          )}
+          <JobFilters
+            filters={filters}
+            onChange={setFilters}
+            onReset={() => setFilters({ role: '', location: '', jobType: '', experienceLevel: '' })}
+          />
         </div>
       </div>
 
@@ -273,8 +207,8 @@ export const JobBrowser = () => {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '4px' }}>
             <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-semibold)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               {isLoading
-                ? 'Searching...'
-                : `${searchMode === 'filter' && standardData?.total !== undefined ? standardData.total : jobsList.length} Opportunities`}
+                ? 'Loading...'
+                : `${standardData?.total !== undefined ? standardData.total : jobsList.length} Opportunities`}
             </span>
           </div>
 
@@ -292,26 +226,22 @@ export const JobBrowser = () => {
               ))}
             </div>
           ) : jobsList.length === 0 ? (
-            !hasSearched ? (
-              <EmptyState
-                icon={Sparkles}
-                title="Describe what you're looking for"
-                description="Type a role, skills, or a sentence about your ideal job above and hit Search."
-              />
-            ) : (
-              <EmptyState
-                icon={Briefcase}
-                title="No matching opportunities"
-                description="Try adjusting your filters or using semantic search to discover more positions."
-                action={
-                  searchMode !== 'filter' ? (
-                    <Button variant="secondary" size="sm" onClick={clearSearch}>
-                      Reset Search
-                    </Button>
-                  ) : null
-                }
-              />
-            )
+            <EmptyState
+              icon={Briefcase}
+              title="No matching opportunities"
+              description={
+                viewMode === 'recommended'
+                  ? 'No jobs matched your current interest filters. Switch to "Show All Jobs" to explore every open listing.'
+                  : 'Try adjusting your filters to discover more positions.'
+              }
+              action={
+                viewMode === 'recommended' ? (
+                  <Button variant="secondary" size="sm" onClick={() => setViewMode('all')}>
+                    Show All Jobs
+                  </Button>
+                ) : null
+              }
+            />
           ) : (
             <>
               {jobsList.map((job) => (
@@ -323,7 +253,7 @@ export const JobBrowser = () => {
                 />
               ))}
 
-              {searchMode === 'filter' && standardData?.totalPages > 1 && (
+              {standardData?.totalPages > 1 && (
                 <div
                   style={{
                     display: 'flex',
@@ -406,7 +336,7 @@ export const JobBrowser = () => {
         <div
           className={`job-detail-col ${!mobileDetailActive ? 'mobile-hidden' : ''}`}
           style={{
-            backgroundColor: 'var(--bg-base)',
+            backgroundColor: 'transparent',
             overflowY: 'auto',
             height: '100%',
           }}

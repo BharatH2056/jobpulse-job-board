@@ -1,7 +1,7 @@
 import api from './client';
 
-export const register = async ({ name, email, password, role }) => {
-  const res = await api.post('/auth/register', { name, email, password, role });
+export const register = async (payload) => {
+  const res = await api.post('/auth/register', payload);
   return res.data;
 };
 

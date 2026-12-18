@@ -40,6 +40,8 @@ export const JobApplications = () => {
 
   const getStatusBadge = (status) => {
     switch (status) {
+      case 'accepted':
+        return <Badge variant="green">Accepted</Badge>;
       case 'reviewed':
         return <Badge variant="blue">Reviewed</Badge>;
       case 'rejected':
@@ -84,6 +86,45 @@ export const JobApplications = () => {
         </div>
       </div>
 
+      {/* Glass Stage Summary Cards */}
+      {!isLoading && applications.length > 0 && (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: '12px',
+            marginBottom: 'var(--space-6)',
+          }}
+        >
+          {[
+            { label: 'APPLIED', count: applications.filter((a) => (a.status || 'applied') === 'applied').length, color: 'var(--yellow)', bg: 'var(--yellow-bg)' },
+            { label: 'REVIEWED', count: applications.filter((a) => a.status === 'reviewed').length, color: 'var(--blue)', bg: 'var(--blue-bg)' },
+            { label: 'ACCEPTED', count: applications.filter((a) => a.status === 'accepted').length, color: 'var(--green)', bg: 'var(--green-bg)' },
+            { label: 'REJECTED', count: applications.filter((a) => a.status === 'rejected').length, color: 'var(--red)', bg: 'var(--red-bg)' },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              style={{
+                background: `linear-gradient(135deg, ${stat.bg}, var(--bg-surface))`,
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-lg)',
+                padding: 'var(--space-4)',
+                boxShadow: 'var(--shadow-sm)',
+              }}
+            >
+              <div style={{ fontSize: '11px', fontWeight: 'var(--weight-semibold)', color: stat.color, letterSpacing: '0.06em', marginBottom: '6px' }}>
+                {stat.label}
+              </div>
+              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 'var(--weight-bold)', color: 'var(--text-primary)' }}>
+                {stat.count}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {isLoading ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {[1, 2, 3].map((i) => (
@@ -116,9 +157,12 @@ export const JobApplications = () => {
                 key={app._id}
                 style={{
                   backgroundColor: 'var(--bg-surface)',
+                  backdropFilter: 'blur(18px)',
+                  WebkitBackdropFilter: 'blur(18px)',
                   border: '1px solid var(--border)',
                   borderRadius: 'var(--radius-lg)',
                   padding: 'var(--space-6)',
+                  boxShadow: 'var(--shadow-sm), var(--glass-highlight)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '16px',
@@ -150,9 +194,35 @@ export const JobApplications = () => {
                     </div>
                   </div>
 
-                  {/* Status Dropdown/Selector */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Status:</span>
+                  {/* Status Dropdown + Accept/Reject Actions */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    {app.status !== 'accepted' && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        disabled={isUpdatingStatus}
+                        onClick={() => handleStatusChange(app._id, 'accepted')}
+                        style={{ gap: '4px' }}
+                      >
+                        <CheckCircle size={14} />
+                        <span>Accept</span>
+                      </Button>
+                    )}
+                    {app.status !== 'rejected' && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={isUpdatingStatus}
+                        onClick={() => handleStatusChange(app._id, 'rejected')}
+                        style={{ gap: '4px', color: 'var(--red)' }}
+                      >
+                        <XCircle size={14} />
+                        <span>Reject</span>
+                      </Button>
+                    )}
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginLeft: '4px' }}>Status:</span>
                     <select
                       value={app.status || 'applied'}
                       disabled={isUpdatingStatus}
@@ -166,6 +236,7 @@ export const JobApplications = () => {
                     >
                       <option value="applied">Applied</option>
                       <option value="reviewed">Reviewed</option>
+                      <option value="accepted">Accepted</option>
                       <option value="rejected">Rejected</option>
                     </select>
                   </div>

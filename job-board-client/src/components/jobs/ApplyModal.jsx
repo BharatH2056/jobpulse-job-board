@@ -1,13 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { useApplyToJob } from '../../hooks/useApplications';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { Upload, Link as LinkIcon, FileCheck } from 'lucide-react';
+import { Upload, FileCheck } from 'lucide-react';
 
 export const ApplyModal = ({ isOpen, onClose, job }) => {
-  const [resumeMode, setResumeMode] = useState('file'); // 'file' | 'url'
+  const { user } = useAuth();
+  const hasSavedResume = Boolean(user?.resumeUrl);
+
+  const [resumeMode, setResumeMode] = useState(hasSavedResume ? 'saved' : 'file'); // 'saved' | 'file' | 'url'
   const [file, setFile] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [resumeUrl, setResumeUrl] = useState('');
   const [coverNote, setCoverNote] = useState('');
   const [yearsExperience, setYearsExperience] = useState('');
@@ -15,11 +20,17 @@ export const ApplyModal = ({ isOpen, onClose, job }) => {
   const { mutate: apply, isPending } = useApplyToJob();
   const { success, error } = useToast();
 
+  useEffect(() => {
+    if (isOpen) {
+      setResumeMode(user?.resumeUrl ? 'saved' : 'file');
+    }
+  }, [isOpen, user?.resumeUrl]);
+
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (resumeMode === 'file' && !file && !resumeUrl) {
-      error('Please select a resume file or enter a resume URL');
+    if (resumeMode === 'file' && !file) {
+      error('Please select a resume file to upload');
       return;
     }
 
@@ -38,6 +49,11 @@ export const ApplyModal = ({ isOpen, onClose, job }) => {
       data = new FormData();
       data.append('resume', file);
       data.append('formAnswers', JSON.stringify(formAnswers));
+    } else if (resumeMode === 'saved' && user?.resumeUrl) {
+      data = {
+        resumeUrl: user.resumeUrl,
+        formAnswers,
+      };
     } else {
       data = {
         resumeUrl: resumeUrl.trim(),
@@ -66,45 +82,73 @@ export const ApplyModal = ({ isOpen, onClose, job }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Apply to ${job?.title}`}>
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <div>
-          <label style={{ marginBottom: '8px' }}>Resume Submission Method</label>
-          <div style={{ display: 'flex', gap: '12px' }}>
-            <Button
-              type="button"
-              variant={resumeMode === 'file' ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => setResumeMode('file')}
-              style={{ flex: 1 }}
-            >
-              <Upload size={15} />
-              <span>Upload Document</span>
-            </Button>
-            <Button
-              type="button"
-              variant={resumeMode === 'url' ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => setResumeMode('url')}
-              style={{ flex: 1 }}
-            >
-              <LinkIcon size={15} />
-              <span>Resume URL</span>
-            </Button>
-          </div>
+        <div className="form-group" style={{ margin: 0 }}>
+          <label htmlFor="resume-method-select">Resume Upload Option</label>
+          <select
+            id="resume-method-select"
+            value={resumeMode}
+            onChange={(e) => setResumeMode(e.target.value)}
+          >
+            {hasSavedResume && (
+              <option value="saved">Use Saved Profile Resume</option>
+            )}
+            <option value="file">Upload Resume Document (.pdf, .doc, .docx)</option>
+            <option value="url">Provide Resume Link (URL)</option>
+          </select>
         </div>
 
-        {resumeMode === 'file' ? (
-          <div className="form-group">
+        {resumeMode === 'saved' && hasSavedResume && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '12px 14px',
+              backgroundColor: 'var(--bg-elevated)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: 'var(--radius-md)',
+              color: 'var(--green)',
+              fontSize: 'var(--text-sm)',
+            }}
+          >
+            <FileCheck size={18} />
+            <span>Your saved profile resume will be attached to this application.</span>
+          </div>
+        )}
+
+        {resumeMode === 'file' && (
+          <div className="form-group" style={{ margin: 0 }}>
             <label htmlFor="resume-file">Resume File (.pdf, .doc, .docx)</label>
             <div
               style={{
-                border: '1px dashed var(--border-strong)',
+                border: `1px dashed ${isDragging ? 'var(--accent)' : 'var(--border-strong)'}`,
                 borderRadius: 'var(--radius-md)',
                 padding: 'var(--space-6)',
                 textAlign: 'center',
-                backgroundColor: 'var(--bg-elevated)',
+                backgroundColor: isDragging ? 'var(--accent-muted)' : 'var(--bg-elevated)',
                 cursor: 'pointer',
+                transition: 'all var(--transition-fast)',
               }}
               onClick={() => document.getElementById('resume-file').click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDragging(true);
+              }}
+              onDragLeave={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDragging(false);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDragging(false);
+                const droppedFile = e.dataTransfer?.files?.[0];
+                if (droppedFile) {
+                  setFile(droppedFile);
+                }
+              }}
             >
               <input
                 id="resume-file"
@@ -124,7 +168,7 @@ export const ApplyModal = ({ isOpen, onClose, job }) => {
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
                   <Upload size={24} color="var(--text-muted)" />
                   <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-                    Click to select resume from your device
+                    Drag &amp; drop or click to select resume from your device
                   </span>
                   <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                     PDF, DOC, DOCX up to 5MB
@@ -133,8 +177,10 @@ export const ApplyModal = ({ isOpen, onClose, job }) => {
               )}
             </div>
           </div>
-        ) : (
-          <div className="form-group">
+        )}
+
+        {resumeMode === 'url' && (
+          <div className="form-group" style={{ margin: 0 }}>
             <label htmlFor="resume-url">Public Resume Link</label>
             <input
               id="resume-url"
@@ -142,12 +188,12 @@ export const ApplyModal = ({ isOpen, onClose, job }) => {
               placeholder="https://example.com/my-resume.pdf or LinkedIn profile"
               value={resumeUrl}
               onChange={(e) => setResumeUrl(e.target.value)}
-              required={resumeMode === 'url'}
+              required
             />
           </div>
         )}
 
-        <div className="form-group">
+        <div className="form-group" style={{ margin: 0 }}>
           <label htmlFor="years-exp">Years of Relevant Experience (Optional)</label>
           <input
             id="years-exp"
@@ -158,7 +204,7 @@ export const ApplyModal = ({ isOpen, onClose, job }) => {
           />
         </div>
 
-        <div className="form-group">
+        <div className="form-group" style={{ margin: 0 }}>
           <label htmlFor="cover-note">Note to the Employer (Optional)</label>
           <textarea
             id="cover-note"

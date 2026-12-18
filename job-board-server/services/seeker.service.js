@@ -77,10 +77,25 @@ const attachMatchExplanations = async (jobs, queryText) => {
 
 // ─── Service methods ──────────────────────────────────────────────────────
 
+const INTEREST_KEYWORDS = {
+  'ai engineer': ['AI', 'Machine Learning', 'ML', 'NLP', 'Computer Vision', 'Deep Learning'],
+  'frontend engineer': ['Frontend', 'Front-end', 'UI Engineer', 'React'],
+  'backend engineer': ['Backend', 'Back-end', 'API', 'Microservices'],
+  'full stack developer': ['Full Stack', 'Full-Stack', 'Fullstack'],
+  'data scientist': ['Data Scientist', 'Data Science', 'Analytics', 'Machine Learning'],
+  'devops / cloud engineer': ['DevOps', 'Cloud', 'Site Reliability', 'SRE', 'Infrastructure'],
+  'product manager': ['Product Manager', 'Product Management'],
+  'ui/ux designer': ['UI/UX', 'UX', 'UI Designer', 'Product Designer'],
+  'mobile developer': ['Mobile', 'iOS', 'Android', 'React Native', 'Flutter'],
+  'qa engineer': ['QA', 'Quality Assurance', 'Automation', 'Test'],
+};
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
  * List open jobs with optional filtering and pagination.
  *
- * Supported query params: role, location, jobType, experienceLevel, page, limit
+ * Supported query params: role, location, jobType, experienceLevel, interest, skills, page, limit
  * Results are sorted newest-first and use .lean() for performance.
  *
  * @param {Object} filters  – raw query object from req.query
@@ -93,6 +108,32 @@ const listOpenJobs = async (filters = {}) => {
     if (filters[param]) {
       query[field] = field === 'jobType' ? filters[param] : ilike(filters[param]);
     }
+  }
+
+  // Interest & skill-based recommendation filtering
+  const orConditions = [];
+  if (filters.interest && typeof filters.interest === 'string' && filters.interest.trim()) {
+    const cleanInterest = filters.interest.trim();
+    const mappedKeywords = INTEREST_KEYWORDS[cleanInterest.toLowerCase()];
+    const keywords = mappedKeywords || cleanInterest.split(/[\s/,-]+/).filter((w) => w.length > 1);
+    for (const kw of keywords) {
+      const regex = { $regex: escapeRegex(kw), $options: 'i' };
+      orConditions.push({ role: regex }, { title: regex });
+    }
+  }
+
+  if (filters.skills && typeof filters.skills === 'string' && filters.skills.trim()) {
+    const skillList = filters.skills
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const skill of skillList) {
+      orConditions.push({ skills_required: { $regex: `^${escapeRegex(skill)}$`, $options: 'i' } });
+    }
+  }
+
+  if (orConditions.length > 0) {
+    query.$or = orConditions;
   }
 
   const page = Math.max(1, parseInt(filters.page, 10) || 1);
@@ -239,13 +280,29 @@ const vectorSearchJobs = async (queryText, seekerId = null) => {
  * @param {Object} profileData – { skills?, bio?, resumeUrl? }
  * @returns {Promise<Object>}   – updated User document
  */
-const updateSeekerProfile = async (seekerId, { skills, bio, resumeUrl }) => {
+const updateSeekerProfile = async (seekerId, { name, dob, phone, interestedIn, skills, bio, resumeUrl }) => {
   const user = await User.findById(seekerId);
 
   if (!user) {
     const err = new Error('Seeker profile not found');
     err.statusCode = 404;
     throw err;
+  }
+
+  if (typeof name === 'string' && name.trim().length > 0) {
+    user.name = name.trim();
+  }
+
+  if (typeof dob === 'string') {
+    user.dob = dob.trim();
+  }
+
+  if (typeof phone === 'string') {
+    user.phone = phone.trim();
+  }
+
+  if (typeof interestedIn === 'string') {
+    user.interestedIn = interestedIn.trim();
   }
 
   if (Array.isArray(skills)) {

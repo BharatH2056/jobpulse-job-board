@@ -47,8 +47,8 @@ const applicationSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: {
-        values: ['applied', 'reviewed', 'rejected'],
-        message: 'Status must be applied, reviewed, or rejected',
+        values: ['applied', 'reviewed', 'accepted', 'rejected'],
+        message: 'Status must be applied, reviewed, accepted, or rejected',
       },
       default: 'applied',
     },

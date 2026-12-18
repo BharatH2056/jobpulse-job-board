@@ -31,7 +31,7 @@ const asyncHandler = (fn) => (req, res, next) =>
 router.post(
   '/register',
   asyncHandler(async (req, res) => {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role, dob, phone, interestedIn, skills } = req.body;
 
     // Basic input validation
     if (!name || !email || !password || !role) {
@@ -52,7 +52,16 @@ router.post(
         .json({ success: false, message: 'role must be "employer" or "seeker"' });
     }
 
-    const { user, token } = await authService.registerUser({ name, email, password, role });
+    const { user, token } = await authService.registerUser({
+      name,
+      email,
+      password,
+      role,
+      dob,
+      phone,
+      interestedIn,
+      skills,
+    });
 
     return res.status(201).json({
       success: true,

@@ -22,11 +22,16 @@ export const JobCard = ({ job, isSelected = false, onClick }) => {
       style={{
         padding: 'var(--space-4)',
         backgroundColor: isSelected ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
         border: `1px solid ${isSelected ? 'var(--border-accent)' : 'var(--border)'}`,
+        borderLeft: isSelected ? '3px solid var(--accent)' : '1px solid var(--border)',
         borderRadius: 'var(--radius-lg)',
         cursor: 'pointer',
         transition: 'all var(--transition-fast)',
-        boxShadow: isSelected ? 'var(--shadow-accent)' : 'none',
+        boxShadow: isSelected
+          ? 'var(--shadow-accent), var(--glass-highlight)'
+          : 'var(--shadow-sm), var(--glass-highlight)',
         display: 'flex',
         flexDirection: 'column',
         gap: '10px',

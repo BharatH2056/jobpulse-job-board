@@ -17,8 +17,11 @@ export const Button = ({
       case 'secondary':
         return {
           backgroundColor: 'var(--bg-elevated)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
           color: 'var(--text-primary)',
           border: '1px solid var(--border-strong)',
+          boxShadow: 'var(--glass-highlight)',
         };
       case 'ghost':
         return {
@@ -47,10 +50,10 @@ export const Button = ({
       case 'primary':
       default:
         return {
-          backgroundColor: 'var(--accent)',
+          background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
           color: '#ffffff',
-          border: '1px solid var(--accent)',
-          boxShadow: 'var(--shadow-accent)',
+          border: '1px solid rgba(255, 255, 255, 0.18)',
+          boxShadow: '0 4px 16px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25)',
         };
     }
   };

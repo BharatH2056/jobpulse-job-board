@@ -25,6 +25,8 @@ body {
   line-height: var(--leading-normal);
   color: var(--text-primary);
   background-color: var(--bg-base);
+  background-image: var(--bg-mesh);
+  background-attachment: fixed;
   min-height: 100vh;
   transition: background-color var(--transition-base), color var(--transition-base);
 }
@@ -66,12 +68,24 @@ input, textarea, select {
   font-size: var(--text-sm);
   color: var(--text-primary);
   background: var(--bg-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
   width: 100%;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   outline: none;
+}
+
+select option {
+  background-color: #161822;
+  color: #F3F4F6;
+}
+
+[data-theme='light'] select option {
+  background-color: #FFFFFF;
+  color: #0F172A;
 }
 
 input::placeholder, textarea::placeholder {

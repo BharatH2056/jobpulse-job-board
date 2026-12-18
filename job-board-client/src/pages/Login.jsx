@@ -2,9 +2,14 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useUpdateProfile } from '../hooks/useProfile';
 import { Button } from '../components/ui/Button';
 import { GoogleSignInButton } from '../components/ui/GoogleSignInButton';
-import { Lock, Mail, ArrowRight } from 'lucide-react';
+import { InterestSkillsSelector } from '../components/ui/InterestSkillsSelector';
+import { Lock, Mail, ArrowRight, User, Phone, Calendar } from 'lucide-react';
+
+const needsSeekerOnboarding = (user) =>
+  user?.role === 'seeker' && (!user.interestedIn || !user.dob || !user.phone);
 
 export const Login = () => {
   const [email, setEmail] = useState('');
@@ -12,19 +17,44 @@ export const Login = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // LinkedIn-style onboarding state (shown on /login if seeker details are incomplete)
+  const [onboardingUser, setOnboardingUser] = useState(null);
+  const [profileName, setProfileName] = useState('');
+  const [dob, setDob] = useState('');
+  const [phone, setPhone] = useState('');
+  const [interestedIn, setInterestedIn] = useState('');
+  const [skills, setSkills] = useState([]);
+
   const { login, setAuthSession } = useAuth();
-  const { success } = useToast();
+  const { mutate: updateProfile, isPending: isSavingProfile } = useUpdateProfile();
+  const { success, error } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleGoogleSuccess = (data) => {
-    setAuthSession({ token: data.token, user: data.user });
-    success(`Welcome back, ${data.user?.name || 'User'}!`);
-
+  const redirectAfterAuth = (user) => {
     const destination =
       location.state?.from?.pathname ||
-      (data.user?.role === 'employer' ? '/employer/dashboard' : data.user?.role === 'admin' ? '/admin' : '/jobs');
+      (user?.role === 'employer' ? '/employer/dashboard' : user?.role === 'admin' ? '/admin' : '/jobs');
     navigate(destination, { replace: true });
+  };
+
+  const startOnboardingOrRedirect = (user) => {
+    if (needsSeekerOnboarding(user)) {
+      setOnboardingUser(user);
+      setProfileName(user.name || '');
+      setDob(user.dob || '');
+      setPhone(user.phone || '');
+      setInterestedIn(user.interestedIn || '');
+      setSkills(user.skills || []);
+      return;
+    }
+    success(`Welcome back, ${user?.name || 'User'}!`);
+    redirectAfterAuth(user);
+  };
+
+  const handleGoogleSuccess = (data) => {
+    setAuthSession({ token: data.token, user: data.user });
+    startOnboardingOrRedirect(data.user);
   };
 
   const handleGoogleError = (err) => {
@@ -38,18 +68,172 @@ export const Login = () => {
 
     try {
       const data = await login({ email: email.trim(), password });
-      success(`Welcome back, ${data.user?.name || 'User'}!`);
-
-      const destination =
-        location.state?.from?.pathname ||
-        (data.user?.role === 'employer' ? '/employer/dashboard' : data.user?.role === 'admin' ? '/admin' : '/jobs');
-      navigate(destination, { replace: true });
+      startOnboardingOrRedirect(data.user);
     } catch (err) {
       setErrorMsg(err.response?.data?.message || 'Invalid email or password.');
     } finally {
       setLoading(false);
     }
   };
+
+  const handleOnboardingSubmit = (e) => {
+    e.preventDefault();
+    if (!profileName.trim() || !dob || !phone.trim() || !interestedIn) {
+      error('Please fill in your name, date of birth, phone number, and area of interest.');
+      return;
+    }
+
+    updateProfile(
+      {
+        name: profileName.trim(),
+        dob,
+        phone: phone.trim(),
+        interestedIn,
+        skills,
+      },
+      {
+        onSuccess: (data) => {
+          success(`Welcome, ${data.user?.name || profileName}! Your personalized jobs are ready.`);
+          redirectAfterAuth(data.user || onboardingUser);
+        },
+        onError: (err) => {
+          error(err.response?.data?.message || 'Failed to save your details.');
+        },
+      }
+    );
+  };
+
+  if (onboardingUser) {
+    return (
+      <div
+        className="container"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: 'calc(100vh - var(--navbar-h) - 60px)',
+          padding: '40px 16px',
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '520px',
+            backgroundColor: 'var(--bg-surface)',
+            backdropFilter: 'blur(22px)',
+            WebkitBackdropFilter: 'blur(22px)',
+            border: '1px solid var(--border-strong)',
+            borderRadius: 'var(--radius-xl)',
+            padding: 'var(--space-8)',
+            boxShadow: 'var(--shadow-lg), var(--glass-highlight)',
+          }}
+        >
+          <div style={{ textAlign: 'center', marginBottom: 'var(--space-6)' }}>
+            <h2 style={{ fontSize: 'var(--text-xl)', marginBottom: 'var(--space-1)' }}>
+              Complete Your Profile
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-sm)' }}>
+              Tell us about yourself so we can recommend jobs tailored to your interest and skills
+            </p>
+          </div>
+
+          <form onSubmit={handleOnboardingSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="form-group" style={{ margin: 0 }}>
+              <label htmlFor="onboard-name">Full Name</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  id="onboard-name"
+                  type="text"
+                  required
+                  placeholder="Bharath A S"
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  style={{ paddingLeft: '36px' }}
+                />
+                <User
+                  size={16}
+                  color="var(--text-muted)"
+                  style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label htmlFor="onboard-dob">Date of Birth</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    id="onboard-dob"
+                    type="date"
+                    required
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                    style={{ paddingLeft: '36px' }}
+                  />
+                  <Calendar
+                    size={16}
+                    color="var(--text-muted)"
+                    style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group" style={{ margin: 0 }}>
+                <label htmlFor="onboard-phone">Phone Number</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    id="onboard-phone"
+                    type="tel"
+                    required
+                    placeholder="+91 9876543210"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    style={{ paddingLeft: '36px' }}
+                  />
+                  <Phone
+                    size={16}
+                    color="var(--text-muted)"
+                    style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="form-group" style={{ margin: 0 }}>
+              <label htmlFor="onboard-email">Email Address</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  id="onboard-email"
+                  type="email"
+                  disabled
+                  value={onboardingUser.email || ''}
+                  style={{ paddingLeft: '36px', opacity: 0.7 }}
+                />
+                <Mail
+                  size={16}
+                  color="var(--text-muted)"
+                  style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                />
+              </div>
+            </div>
+
+            <InterestSkillsSelector
+              interestedIn={interestedIn}
+              onInterestedInChange={setInterestedIn}
+              skills={skills}
+              onSkillsChange={setSkills}
+              required
+            />
+
+            <Button type="submit" variant="primary" size="lg" loading={isSavingProfile} style={{ width: '100%', marginTop: '8px' }}>
+              <span>Save & View Recommended Jobs</span>
+              <ArrowRight size={16} />
+            </Button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -67,10 +251,12 @@ export const Login = () => {
           width: '100%',
           maxWidth: '420px',
           backgroundColor: 'var(--bg-surface)',
+          backdropFilter: 'blur(22px)',
+          WebkitBackdropFilter: 'blur(22px)',
           border: '1px solid var(--border-strong)',
           borderRadius: 'var(--radius-xl)',
           padding: 'var(--space-8)',
-          boxShadow: 'var(--shadow-md)',
+          boxShadow: 'var(--shadow-lg), var(--glass-highlight)',
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: 'var(--space-6)' }}>

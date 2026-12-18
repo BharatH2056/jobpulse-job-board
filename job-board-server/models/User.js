@@ -69,6 +69,24 @@ const userSchema = new mongoose.Schema(
     },
 
     // ── Seeker profile fields ──────────────────────────────────────────────────
+    dob: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
+    phone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
+    interestedIn: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
     skills: {
       type: [String],
       default: [],

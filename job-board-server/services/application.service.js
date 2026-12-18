@@ -143,9 +143,9 @@ const getEmployerJobApplications = async (employerId, jobId) => {
  * @returns {Promise<Object>}  – updated Application document
  */
 const updateApplicationStatus = async (employerId, applicationId, newStatus) => {
-  const VALID_STATUSES = ['applied', 'reviewed', 'rejected'];
+  const VALID_STATUSES = ['applied', 'reviewed', 'accepted', 'rejected'];
   if (!newStatus || !VALID_STATUSES.includes(newStatus)) {
-    const err = new Error('Invalid status. Status must be applied, reviewed, or rejected');
+    const err = new Error('Invalid status. Status must be applied, reviewed, accepted, or rejected');
     err.statusCode = 400;
     throw err;
   }

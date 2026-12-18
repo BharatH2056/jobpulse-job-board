@@ -115,7 +115,7 @@ const sendVerificationEmail = async (email, token) => {
  * @param {{ name, email, password, role }} data
  * @returns {{ user, token }}
  */
-const registerUser = async ({ name, email, password, role }) => {
+const registerUser = async ({ name, email, password, role, dob, phone, interestedIn, skills }) => {
   // 1. Check uniqueness
   const existing = await User.findOne({ email: email.toLowerCase() });
   if (existing) {
@@ -134,6 +134,12 @@ const registerUser = async ({ name, email, password, role }) => {
     passwordHash,
     role,
     emailVerified: role === 'seeker', // seekers are auto-verified
+    dob: typeof dob === 'string' ? dob.trim() : '',
+    phone: typeof phone === 'string' ? phone.trim() : '',
+    interestedIn: typeof interestedIn === 'string' ? interestedIn.trim() : '',
+    skills: Array.isArray(skills)
+      ? skills.filter((s) => typeof s === 'string' && s.trim().length > 0).map((s) => s.trim())
+      : [],
   };
 
   // 4. For employers: generate verification token

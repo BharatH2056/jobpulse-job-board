@@ -13,6 +13,8 @@ export const MyApplications = () => {
 
   const getStatusBadge = (status) => {
     switch (status) {
+      case 'accepted':
+        return <Badge variant="green">Accepted</Badge>;
       case 'reviewed':
         return <Badge variant="blue">Under Review</Badge>;
       case 'rejected':

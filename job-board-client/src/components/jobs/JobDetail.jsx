@@ -90,7 +90,13 @@ export const JobDetail = ({ job, onBackToList, isMobileView = false }) => {
         flexDirection: 'column',
         gap: '20px',
         padding: isMobileView ? 'var(--space-4)' : 'var(--space-6)',
-        height: '100%',
+        margin: isMobileView ? '0' : 'var(--space-4)',
+        backgroundColor: 'var(--bg-surface)',
+        backdropFilter: 'blur(20px)',
+        WebkitBackdropFilter: 'blur(20px)',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-xl)',
+        boxShadow: 'var(--shadow-md), var(--glass-highlight)',
         overflowY: 'auto',
       }}
     >

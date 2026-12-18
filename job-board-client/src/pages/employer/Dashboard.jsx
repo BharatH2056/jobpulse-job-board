@@ -112,10 +112,13 @@ export const Dashboard = () => {
       >
         <div
           style={{
-            backgroundColor: 'var(--bg-surface)',
+            background: 'linear-gradient(145deg, var(--blue-bg), var(--bg-surface) 60%)',
+            backdropFilter: 'blur(18px)',
+            WebkitBackdropFilter: 'blur(18px)',
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-lg)',
             padding: 'var(--space-6)',
+            boxShadow: 'var(--shadow-sm), var(--glass-highlight)',
             display: 'flex',
             flexDirection: 'column',
             gap: '8px',
@@ -135,10 +138,13 @@ export const Dashboard = () => {
 
         <div
           style={{
-            backgroundColor: 'var(--bg-surface)',
+            background: 'linear-gradient(145deg, var(--blue-bg), var(--bg-surface) 60%)',
+            backdropFilter: 'blur(18px)',
+            WebkitBackdropFilter: 'blur(18px)',
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-lg)',
             padding: 'var(--space-6)',
+            boxShadow: 'var(--shadow-sm), var(--glass-highlight)',
             display: 'flex',
             flexDirection: 'column',
             gap: '8px',
@@ -158,10 +164,13 @@ export const Dashboard = () => {
 
         <div
           style={{
-            backgroundColor: 'var(--bg-surface)',
+            background: 'linear-gradient(145deg, var(--blue-bg), var(--bg-surface) 60%)',
+            backdropFilter: 'blur(18px)',
+            WebkitBackdropFilter: 'blur(18px)',
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-lg)',
             padding: 'var(--space-6)',
+            boxShadow: 'var(--shadow-sm), var(--glass-highlight)',
             display: 'flex',
             flexDirection: 'column',
             gap: '8px',
@@ -181,10 +190,13 @@ export const Dashboard = () => {
 
         <div
           style={{
-            backgroundColor: 'var(--bg-surface)',
+            background: 'linear-gradient(145deg, var(--blue-bg), var(--bg-surface) 60%)',
+            backdropFilter: 'blur(18px)',
+            WebkitBackdropFilter: 'blur(18px)',
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-lg)',
             padding: 'var(--space-6)',
+            boxShadow: 'var(--shadow-sm), var(--glass-highlight)',
             display: 'flex',
             flexDirection: 'column',
             gap: '8px',
