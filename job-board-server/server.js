@@ -36,6 +36,9 @@ const ensureDB = async (_req, _res, next) => {
   }
 };
 
+// Warm up MongoDB connection on module load
+connectDB().catch(() => {});
+
 // ─── 3. Global middleware ──────────────────────────────────────────────────
 app.use(cors());                          // Enable CORS for all origins
 app.use(express.json());
@@ -67,10 +70,9 @@ app.use((_req, res) => {
 // ─── 7. Global error handler ───────────────────────────────────────────────
 app.use(errorHandler);
 
-const { startDigestCronJob } = require('./services/digest.service');
-
 // ─── 8. Start server (local / non-serverless) ─────────────────────────────
 if (!process.env.VERCEL) {
+  const { startDigestCronJob } = require('./services/digest.service');
   app.listen(PORT, () => {
     console.log(`🚀 job-board-server running on port ${PORT}`);
     console.log(`   Health check → http://localhost:${PORT}/health`);

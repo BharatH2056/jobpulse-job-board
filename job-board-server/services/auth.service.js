@@ -23,7 +23,7 @@ const User       = require('../models/User');
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // ─── Constants ────────────────────────────────────────────────────────────
-const BCRYPT_ROUNDS      = 12;
+const BCRYPT_ROUNDS      = 10;
 const JWT_EXPIRES_IN     = '7d';
 const VERIFY_TOKEN_TTL_H = 24; // hours
 
@@ -127,13 +127,16 @@ const registerUser = async ({ name, email, password, role, dob, phone, intereste
   // 2. Hash password
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
+  const hasSmtpConfig = Boolean(process.env.EMAIL_USER && process.env.EMAIL_APP_PASSWORD);
+  const autoVerifyEmployer = role === 'employer' && !hasSmtpConfig;
+
   // 3. Build user document
   const userData = {
     name,
     email,
     passwordHash,
     role,
-    emailVerified: role === 'seeker', // seekers are auto-verified
+    emailVerified: role === 'seeker' || autoVerifyEmployer,
     dob: typeof dob === 'string' ? dob.trim() : '',
     phone: typeof phone === 'string' ? phone.trim() : '',
     interestedIn: typeof interestedIn === 'string' ? interestedIn.trim() : '',
@@ -142,9 +145,9 @@ const registerUser = async ({ name, email, password, role, dob, phone, intereste
       : [],
   };
 
-  // 4. For employers: generate verification token
+  // 4. For employers when SMTP is configured: generate verification token
   let rawToken;
-  if (role === 'employer') {
+  if (role === 'employer' && hasSmtpConfig) {
     rawToken = crypto.randomBytes(32).toString('hex');
     userData.emailVerifyToken   = rawToken;
     userData.emailVerifyExpires = new Date(
@@ -155,8 +158,8 @@ const registerUser = async ({ name, email, password, role, dob, phone, intereste
   // 5. Persist
   const user = await User.create(userData);
 
-  // 6. Send verification email for employers
-  if (role === 'employer') {
+  // 6. Send verification email for employers when SMTP is configured
+  if (role === 'employer' && hasSmtpConfig) {
     await sendVerificationEmail(user.email, rawToken);
   }
 
