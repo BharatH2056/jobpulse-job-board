@@ -50,10 +50,10 @@ export const Button = ({
       case 'primary':
       default:
         return {
-          background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
+          background: 'linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%)',
           color: '#ffffff',
-          border: '1px solid rgba(255, 255, 255, 0.18)',
-          boxShadow: '0 4px 16px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25)',
+          border: '1px solid rgba(255, 255, 255, 0.2)',
+          boxShadow: '0 4px 16px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25)',
         };
     }
   };
