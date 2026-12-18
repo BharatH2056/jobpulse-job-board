@@ -155,7 +155,7 @@ export const JobForm = ({
           placeholder="Type skill and press Enter (e.g. React, Node.js, AWS)..."
         />
         <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: '4px' }}>
-          Tip: If omitted, our backend AI will automatically parse skills from your description.
+          Add skills candidates should have for accurate skill-gap matching.
         </span>
       </div>
 

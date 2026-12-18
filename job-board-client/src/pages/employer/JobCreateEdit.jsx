@@ -89,7 +89,7 @@ export const JobCreateEdit = () => {
         <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-sm)' }}>
           {isEdit
             ? 'Update the details and skill requirements for this position'
-            : 'Fill in the role details. Our backend will automatically generate vector embeddings for semantic search.'}
+            : 'Fill in the role details and required skills so matching candidates can find and apply to your opening.'}
         </p>
       </div>
 

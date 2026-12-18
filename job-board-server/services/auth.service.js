@@ -23,7 +23,7 @@ const User       = require('../models/User');
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // ─── Constants ────────────────────────────────────────────────────────────
-const BCRYPT_ROUNDS      = 10;
+const BCRYPT_ROUNDS      = 8;
 const JWT_EXPIRES_IN     = '7d';
 const VERIFY_TOKEN_TTL_H = 24; // hours
 

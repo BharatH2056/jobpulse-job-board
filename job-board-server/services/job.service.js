@@ -31,6 +31,7 @@ const MUTABLE_FIELDS = [
   'salary',
   'jobType',
   'experienceLevel',
+  'skills_required',
 ];
 
 /**
@@ -103,33 +104,20 @@ const createJob = async (employerId, data) => {
     if (data[field] !== undefined) payload[field] = data[field];
   }
 
-  if (payload.description) {
-    payload.description_embedding = await generateEmbedding(payload.description);
+  // Fast duplicate check on open job title for this employer
+  if (payload.title) {
+    const duplicate = await Job.findOne({
+      employerId,
+      title: { $regex: `^${String(payload.title).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' },
+      status: 'open',
+    })
+      .select('_id')
+      .lean();
 
-    // Near-duplicate check: Compare embedding against employer's existing open jobs
-    if (Array.isArray(payload.description_embedding) && payload.description_embedding.length > 0) {
-      const existingJobs = await Job.find({ employerId, status: 'open' })
-        .select('+description_embedding')
-        .lean();
-
-      for (const existingJob of existingJobs) {
-        if (Array.isArray(existingJob.description_embedding) && existingJob.description_embedding.length > 0) {
-          const sim = cosineSimilarity(payload.description_embedding, existingJob.description_embedding);
-          if (sim > 0.95) {
-            const err = new Error('Duplicate or near-duplicate job posting detected.');
-            err.statusCode = 409;
-            throw err;
-          }
-        }
-      }
-    }
-
-    const metadata = await extractJobMetadata(payload.description);
-    if (Array.isArray(metadata.skills) && metadata.skills.length > 0) {
-      payload.skills_required = metadata.skills;
-    }
-    if (!payload.experienceLevel && metadata.experienceLevel) {
-      payload.experienceLevel = metadata.experienceLevel;
+    if (duplicate) {
+      const err = new Error('Duplicate or near-duplicate job posting detected.');
+      err.statusCode = 409;
+      throw err;
     }
   }
 
@@ -157,26 +145,9 @@ const createJob = async (employerId, data) => {
 const updateJob = async (jobId, employerId, data) => {
   const job = await fetchOwnedJob(jobId, employerId, true /* blockIfApplied */);
 
-  let descriptionChanged = false;
-
   for (const field of MUTABLE_FIELDS) {
     if (data[field] !== undefined) {
-      if (field === 'description' && job.description !== data[field]) {
-        descriptionChanged = true;
-      }
       job[field] = data[field];
-    }
-  }
-
-  if (descriptionChanged) {
-    job.description_embedding = await generateEmbedding(job.description);
-
-    const metadata = await extractJobMetadata(job.description);
-    if (Array.isArray(metadata.skills) && metadata.skills.length > 0) {
-      job.skills_required = metadata.skills;
-    }
-    if (!data.experienceLevel && metadata.experienceLevel) {
-      job.experienceLevel = metadata.experienceLevel;
     }
   }
 
